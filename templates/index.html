@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wycena samochodów używanych</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f3f3f3;
+      --border: #d4d4d4;
+      --text: #222222;
+      --muted: #666666;
+      --accent: #2b5797;
+      --radius: 4px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-size: 15px;
+    }
+    code { font-size: 0.9em; background: var(--surface-2); padding: 0 3px; }
+
+    header { border-bottom: 1px solid var(--border); background: #f7f7f7; }
+    .nav-wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: bold; }
+    nav { display: flex; gap: 16px; flex-wrap: wrap; }
+    nav a { color: var(--accent); text-decoration: none; font-size: 0.93rem; }
+    nav a:hover { text-decoration: underline; }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+    section { margin-bottom: 40px; }
+
+    h1 { font-size: 1.7rem; margin-bottom: 10px; }
+    h2 {
+      font-size: 1.3rem;
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .subtitle { color: var(--muted); max-width: 800px; margin-bottom: 18px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .kpi { padding: 12px 16px; border-right: 1px solid var(--border); }
+    .kpi:last-child { border-right: none; }
+    .kpi-label { color: var(--muted); font-size: 0.85rem; }
+    .kpi-val { font-size: 1.4rem; font-weight: bold; margin: 2px 0; }
+    .kpi-sub { font-size: 0.83rem; color: var(--muted); }
+    .accent { color: var(--accent); }
+    .green { color: #1a7f37; }
+    .amber { color: #9a6700; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .pricer-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .pricer-grid { grid-template-columns: 1fr; }
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .field label { display: block; font-size: 0.85rem; margin-bottom: 4px; }
+    .field select,
+    .field input {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 3px;
+      border: 1px solid #b5b5b5;
+      background: #fff;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .field select:disabled { background: var(--surface-2); }
+
+    .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .presets::before { content: "Przykłady:"; color: var(--muted); font-size: 0.85rem; align-self: center; margin-right: 4px; }
+    .btn {
+      cursor: pointer;
+      border: 1px solid #b5b5b5;
+      background: #f3f3f3;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 3px;
+      font-size: 0.85rem;
+    }
+    .btn:hover { background: #e6e6e6; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      padding: 8px 18px;
+      font-size: 0.95rem;
+      margin-top: 14px;
+    }
+    .btn-primary:hover { background: #1f4278; }
+
+    .result-price { font-size: 2rem; font-weight: bold; color: #1a7f37; margin: 4px 0; }
+    .result-range { color: var(--muted); font-size: 0.9rem; margin-bottom: 6px; }
+    .result-note { color: var(--muted); font-size: 0.8rem; margin: 4px 0 10px; }
+    .table-note { color: var(--muted); font-size: 0.8rem; margin: 8px 2px 0; }
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+    .sanity-list { display: flex; flex-direction: column; margin-top: 6px; }
+    .sanity-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      padding: 5px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .compare-card { margin-top: 20px; }
+    .compare-card[hidden] { display: none; }
+    .compare-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .compare-head h3 { font-size: 1.05rem; }
+    .compare-sub { color: var(--muted); font-size: 0.85rem; }
+    .compare-rows { display: flex; flex-direction: column; }
+    .compare-row {
+      display: grid;
+      grid-template-columns: 200px 1fr 110px 70px 120px;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.88rem;
+      padding: 6px 4px;
+      border-bottom: 1px solid #eee;
+    }
+    .compare-row.best { background: #eef6ee; }
+    .compare-bar-track { position: relative; height: 14px; }
+    .compare-bar-track::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px;
+      background: #ddd;
+    }
+    .compare-ref { position: absolute; top: 0; bottom: 0; width: 2px; background: #8cc59a; }
+    .compare-dot {
+      position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px;
+      border-radius: 50%; background: var(--accent);
+    }
+    .compare-row.best .compare-dot { background: #1a7f37; }
+    .compare-scale {
+      display: grid; grid-template-columns: 200px 1fr 110px 70px 120px; gap: 14px;
+      padding: 0 4px 4px; font-size: 0.75rem; color: var(--muted);
+    }
+    .compare-scale div { display: flex; justify-content: space-between; }
+    @media (max-width: 860px) { .compare-scale { display: none; } }
+    .compare-price { text-align: right; font-weight: bold; }
+    .compare-diff { text-align: right; color: var(--muted); }
+    .compare-mae { text-align: right; color: var(--muted); font-size: 0.8rem; }
+    @media (max-width: 860px) {
+      .compare-row { grid-template-columns: 1fr 100px 60px; }
+      .compare-bar-track, .compare-mae { display: none; }
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 480px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    .chart-card { border: 1px solid var(--border); display: flex; flex-direction: column; }
+    .chart-img-wrap {
+      padding: 8px;
+      cursor: zoom-in;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 220px;
+      border-bottom: 1px solid #eee;
+    }
+    .chart-img-wrap img { max-width: 100%; max-height: 300px; object-fit: contain; display: block; }
+    .chart-body { padding: 10px 12px; }
+    .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+    .chart-head h3 { font-size: 0.98rem; }
+    .badge { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+    .chart-body p { font-size: 0.86rem; color: var(--muted); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #e3e3e3; }
+    th { background: var(--surface-2); font-weight: bold; border-bottom: 1px solid var(--border); }
+    tr.highlight { background: #eef6ee; }
+    .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .filter-bar select {
+      padding: 5px 8px;
+      border-radius: 3px;
+      border: 1px solid #b5b5b5;
+      background: #fff;
+    }
+
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.75);
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 95vw; max-height: 90vh; background: #fff; padding: 10px; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="nav-wrap">
+    <div class="brand">Wycena samochodów używanych</div>
+    <nav>
+      <a href="#przeglad">Przegląd</a>
+      <a href="#kalkulator">Kalkulator wyceny</a>
+      <a href="#wykresy">Wykresy</a>
+      <a href="#modele">Porównanie modeli</a>
+      <a href="#dane">Podgląd danych</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section id="przeglad">
+    <h1>Model Wyceny Samochodów Używanych w Polsce</h1>
+    <p class="subtitle">
+      Projekt z uczenia maszynowego (regresja) na zbiorze Car Prices Poland (Kaggle / Otomoto, styczeń 2022).
+      Porównaliśmy KNN, drzewo decyzyjne, Random Forest, sieć neuronową i XGBoost. Najlepiej wypadł XGBoost uczony na logarytmie ceny.
+    </p>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Ogłoszenia po czyszczeniu</div>
+        <div class="kpi-val accent">{{ stats.clean_count }}</div>
+        <div class="kpi-sub">z {{ stats.raw_count }} surowych (odrzucono {{ stats.removed_count }} duplikatów i anomalii)</div>
+      </div>
+      {% if metrics %}
+      {% set best = metrics.models | selectattr("Model", "equalto", metrics.best_model) | first %}
+      <div class="kpi">
+        <div class="kpi-label">Skuteczność XGBoost (R²)</div>
+        <div class="kpi-val green">{{ best["R2 Score"] | pct }}</div>
+        <div class="kpi-sub">Train {{ metrics.xgb_r2_train | pct }} vs Test {{ best["R2 Score"] | pct }}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Średni błąd (MAE)</div>
+        <div class="kpi-val amber">{{ best["MAE [PLN]"] | pln }} zł</div>
+        <div class="kpi-sub">Mediana błędu procentowego: {{ metrics.xgb_ape_median }}% · MAPE: {{ best["MAPE [%]"] }}%</div>
+      </div>
+      {% endif %}
+      <div class="kpi">
+        <div class="kpi-label">Zakres danych</div>
+        <div class="kpi-val">{{ stats.year_min }}–{{ stats.year_max }}</div>
+        <div class="kpi-sub">{{ stats.brands_count }} marek, {{ stats.models_count }} modeli · Mediana ceny: {{ stats.median_price }} zł</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="kalkulator">
+    <h2>Wycena auta</h2>
+    <p class="subtitle">
+      Podaj parametry auta albo wybierz jeden z przykładów.
+    </p>
+
+    <div class="pricer-grid">
+      <div class="card">
+        <div class="presets">
+          <button class="btn" onclick="applyPreset('audi','a4',2017,165000,1968,'Diesel','Mazowieckie')">Audi A4 2017</button>
+          <button class="btn" onclick="applyPreset('bmw','seria-3',2019,85000,1998,'Gasoline','Mazowieckie')">BMW Seria 3 2019</button>
+          <button class="btn" onclick="applyPreset('toyota','corolla',2020,60000,1798,'Hybrid','Małopolskie')">Toyota Corolla 2020</button>
+          <button class="btn" onclick="applyPreset('volkswagen','golf',2015,180000,1598,'Diesel','Śląskie')">VW Golf 2015</button>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="mark">Marka</label>
+            <select id="mark" onchange="updateModels()"></select>
+          </div>
+          <div class="field">
+            <label for="model">Model</label>
+            <select id="model" onchange="updateGenerations()"></select>
+          </div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="generation">Generacja modelu</label>
+            <select id="generation"></select>
+          </div>
+          <div class="field">
+            <label for="year">Rok produkcji (1995–2022)</label>
+            <input id="year" type="number" min="1995" max="2022" value="2017" />
+          </div>
+          <div class="field">
+            <label for="mileage">Przebieg [km]</label>
+            <input id="mileage" type="number" min="500" max="500000" step="5000" value="165000" />
+          </div>
+          <div class="field">
+            <label for="fuel">Rodzaj paliwa</label>
+            <select id="fuel" onchange="handleFuelChange()">
+              {% for f in fuels %}
+              <option value="{{ f }}">{{ f }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="vol_engine">Pojemność silnika [cm³]</label>
+            <input id="vol_engine" type="number" min="0" max="6500" step="50" value="1968" />
+          </div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="province">Województwo</label>
+            <select id="province">
+              {% for p in provinces %}
+              <option value="{{ p }}" {% if p == 'Mazowieckie' %}selected{% endif %}>{{ p }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="runPredict()">Wyceń samochód</button>
+      </div>
+
+      <div class="card" id="result-card">
+        <div class="kpi-label">Sugerowana cena rynkowa (wg danych 2022)</div>
+        <div class="result-price" id="res-price">-</div>
+        <div class="result-range" id="res-range">Przedział niepewności: -</div>
+        <div class="result-range" id="res-range-80"></div>
+        <p class="result-note" id="res-range-note"></p>
+        <div class="result-range" id="res-generation"></div>
+
+        <div class="divider"></div>
+        <div class="kpi-label">Konfrontacja ze zbiorem danych</div>
+        <p id="res-similar" style="font-size: 0.9rem; margin-top: 6px; color: var(--muted);">
+          Kliknij „Wyceń samochód”, aby porównać predykcję z realnymi ogłoszeniami.
+        </p>
+
+        <div class="divider"></div>
+        <div class="kpi-label">Test monotoniczności (ten sam model, różny przebieg)</div>
+        <div class="sanity-list" id="res-sanity"></div>
+      </div>
+    </div>
+
+    <div class="card compare-card" id="compare-card" hidden>
+      <div class="compare-head">
+        <h3>To samo auto - wycena każdego modelu</h3>
+        <span class="compare-sub" id="compare-sub"></span>
+      </div>
+      <div class="compare-rows" id="compare-rows"></div>
+      <p class="table-note">
+        Różnica liczona względem modelu finalnego. MAE testowe to średni błąd modelu na 20 tys. aut ze zbioru testowego -
+        pokazuje, któremu modelowi warto ufać bardziej, gdy wyceny się rozjeżdżają.
+      </p>
+    </div>
+  </section>
+
+  <section id="wykresy">
+    <h2>Wykresy</h2>
+    <div class="charts-grid">
+      {% for chart in charts %}
+      <article class="chart-card">
+        <div class="chart-img-wrap" onclick="openLightbox('/static/charts/{{ chart.file }}')">
+          <img src="/static/charts/{{ chart.file }}" alt="{{ chart.title }}" loading="lazy" />
+        </div>
+        <div class="chart-body">
+          <div class="chart-head">
+            <h3>{{ chart.title }}</h3>
+            <span class="badge">{{ chart.badge }}</span>
+          </div>
+          <p>{{ chart.desc }}</p>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section id="modele">
+    <h2>Porównanie modeli regresyjnych</h2>
+    <div class="card table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Typ algorytmu</th>
+            <th>R² Score</th>
+            <th>MAE [PLN]</th>
+            <th>MAPE [%]</th>
+            <th>RMSE [PLN]</th>
+            <th>Czas treningu*</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if metrics %}
+          {% for m in metrics.models %}
+          {% set is_best = m.Model == metrics.best_model %}
+          <tr {% if is_best %}class="highlight"{% endif %}>
+            <td>{% if is_best %}<strong>{{ m.Model }}</strong>{% else %}{{ m.Model }}{% endif %}</td>
+            <td>{{ model_types.get(m.Model, "") }}</td>
+            <td{% if is_best %} class="green"{% endif %}>{{ m["R2 Score"] | pct }}</td>
+            <td{% if is_best %} class="green"{% endif %}>{{ m["MAE [PLN]"] | pln }} zł</td>
+            <td>{{ m["MAPE [%]"] }}%</td>
+            <td>{{ m["RMSE [PLN]"] | pln }} zł</td>
+            <td>{{ m["Czas treningu [s]"] }} s</td>
+          </tr>
+          {% endfor %}
+          {% else %}
+          <tr><td colspan="7">Brak metrics.json - uruchom <code>python train_model.py</code>.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">
+      * Czas treningu jest orientacyjny - zależy od komputera i jego obciążenia w trakcie pomiaru
+      (ten sam model potrafi uczyć się kilka razy dłużej przy zajętym procesorze); metryki są powtarzalne.
+      KNN jest trenowany na próbce 25 000 aut.
+    </p>
+  </section>
+
+  <section id="dane">
+    <h2>Próbki ze zbioru danych</h2>
+    <p class="subtitle">
+      Sprawdź przykładowe ogłoszenia po czyszczeniu i jednym kliknięciem załaduj je do kalkulatora, żeby zobaczyć, jak blisko realnej ceny wycenia je model.
+    </p>
+
+    <div class="card">
+      <div class="filter-bar">
+        <select id="filter-mark" onchange="loadSample()">
+          <option value="">Wszystkie marki</option>
+          {% for b in brands %}
+          <option value="{{ b }}">{{ b | upper }}</option>
+          {% endfor %}
+        </select>
+        <select id="filter-fuel" onchange="loadSample()">
+          <option value="">Wszystkie paliwa</option>
+          {% for f in fuels %}
+          <option value="{{ f }}">{{ f }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn" onclick="loadSample()">Losuj nowe próbki</button>
+        <span id="sample-count" style="color: var(--muted); font-size: 0.86rem;"></span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Marka</th>
+              <th>Model</th>
+              <th>Rok</th>
+              <th>Przebieg</th>
+              <th>Silnik</th>
+              <th>Paliwo</th>
+              <th>Województwo</th>
+              <th>Cena realna</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="sample-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="Powiększony wykres" />
+</div>
+
+<script>
+  const BRAND_MODELS = {{ brand_models | tojson }};
+  const BRANDS = {{ brands | tojson }};
+  const MODEL_GENERATIONS = {{ model_generations | tojson }};
+
+  const fmt = (n) => new Intl.NumberFormat("pl-PL", { useGrouping: "always" }).format(n);
+
+  function initBrands() {
+    const markSel = document.getElementById("mark");
+    markSel.innerHTML = BRANDS.map(
+      (b) => `<option value="${b}">${b.toUpperCase()}</option>`
+    ).join("");
+    markSel.value = BRAND_MODELS["audi"] ? "audi" : BRANDS[0];
+    updateModels("a4");
+  }
+
+  function updateModels(preferredModel = null) {
+    const mark = document.getElementById("mark").value;
+    const models = BRAND_MODELS[mark] || [];
+    const modelSel = document.getElementById("model");
+    modelSel.innerHTML = models
+      .map((m) => `<option value="${m}">${m.toUpperCase()}</option>`)
+      .join("");
+    if (preferredModel && models.includes(preferredModel)) {
+      modelSel.value = preferredModel;
+    }
+    updateGenerations();
+  }
+
+  function updateGenerations(preferred = "") {
+    const key = `${document.getElementById("mark").value}|${document.getElementById("model").value}`;
+    const gens = MODEL_GENERATIONS[key] || [];
+    const genSel = document.getElementById("generation");
+    genSel.innerHTML =
+      `<option value="">Automatycznie (najczęstsza dla rocznika)</option>` +
+      gens.map((g) => `<option value="${g}">${g}</option>`).join("");
+    genSel.disabled = gens.length === 0;
+    genSel.value = gens.includes(preferred) ? preferred : "";
+  }
+
+  function handleFuelChange() {
+    const fuel = document.getElementById("fuel").value;
+    const eng = document.getElementById("vol_engine");
+    if (fuel === "Electric") {
+      eng.value = 0;
+    } else if (Number(eng.value) === 0) {
+      eng.value = 1968;
+    }
+  }
+
+  function applyPreset(mark, model, year, mileage, vol_engine, fuel, province, generation = "") {
+    document.getElementById("mark").value = mark;
+    updateModels(model);
+    updateGenerations(generation);
+    document.getElementById("year").value = year;
+    document.getElementById("mileage").value = mileage;
+    document.getElementById("fuel").value = fuel;
+    document.getElementById("vol_engine").value = vol_engine;
+    document.getElementById("province").value = province;
+    runPredict();
+    document.getElementById("kalkulator").scrollIntoView({ behavior: "smooth" });
+  }
+
+  async function runPredict() {
+    const payload = {
+      mark: document.getElementById("mark").value,
+      model: document.getElementById("model").value,
+      year: Number(document.getElementById("year").value),
+      mileage: Number(document.getElementById("mileage").value),
+      vol_engine: Number(document.getElementById("vol_engine").value),
+      fuel: document.getElementById("fuel").value,
+      province: document.getElementById("province").value,
+      generation: document.getElementById("generation").value,
+    };
+
+    const res = await fetch("/api/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.error) {
+      alert(data.error);
+      return;
+    }
+
+    document.getElementById("res-price").textContent = `${fmt(data.price)} PLN`;
+    const rangeEl = document.getElementById("res-range");
+    const range80El = document.getElementById("res-range-80");
+    const noteEl = document.getElementById("res-range-note");
+    if (data.interval) {
+      const [a50, b50] = data.interval.p50;
+      const [a80, b80] = data.interval.p80;
+      rangeEl.innerHTML = `Z prawdopodobieństwem 50%: <strong>${fmt(a50)} – ${fmt(b50)} PLN</strong>`;
+      range80El.textContent = `Z prawdopodobieństwem 80%: ${fmt(a80)} – ${fmt(b80)} PLN`;
+      noteEl.textContent =
+        `Przedziały wyznaczono z rzeczywistych błędów modelu na zbiorze testowym - dla aut wycenionych ` +
+        `na ${data.interval.segment} połowa cen mieściła się w pierwszym zakresie, a 80% w drugim.`;
+    } else {
+      rangeEl.textContent = "Brak przedziałów niepewności - uruchom ponownie train_model.py";
+      range80El.textContent = "";
+      noteEl.textContent = "";
+    }
+
+    document.getElementById("res-generation").textContent =
+      data.generation === "brak"
+        ? "Generacja: brak danych dla tego modelu"
+        : `Generacja: ${data.generation}${data.generation_auto ? " (dobrana automatycznie)" : ""}`;
+
+    const simEl = document.getElementById("res-similar");
+    if (data.similar_count > 0) {
+      simEl.innerHTML = `W zbiorze znaleziono <strong>${fmt(
+        data.similar_count
+      )}</strong> podobnych ogłoszeń (ten sam model, rocznik ±2). Ich mediana ceny wynosi <strong>${fmt(
+        data.similar_median
+      )} PLN</strong>.`;
+    } else {
+      simEl.textContent =
+        "Brak dokładnie takich samych ogłoszeń w roczniku ±2 - model uogólnia na podstawie cech marki, modelu i parametrów.";
+    }
+
+    const sanityEl = document.getElementById("res-sanity");
+    sanityEl.innerHTML = data.sanity_mileage
+      .map(
+        (item) => `
+        <div class="sanity-row">
+          <span>Przebieg: <strong>${fmt(item.mileage)} km</strong></span>
+          <span class="green"><strong>${fmt(item.price)} PLN</strong></span>
+        </div>`
+      )
+      .join("");
+
+    renderModelComparison(data);
+  }
+
+  function renderModelComparison(data) {
+    const card = document.getElementById("compare-card");
+    const preds = data.model_predictions || [];
+    if (preds.length === 0) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
+    const prices = preds.map((p) => p.price);
+    const minPrice = Math.min(...prices);
+    const maxPrice = Math.max(...prices);
+    const spread = Math.round((maxPrice / minPrice - 1) * 100);
+    document.getElementById("compare-sub").textContent =
+      `Rozrzut między modelami: ${fmt(minPrice)} – ${fmt(maxPrice)} PLN (${spread}%)`;
+
+    const pad = Math.max((maxPrice - minPrice) * 0.1, maxPrice * 0.01);
+    const lo = minPrice - pad;
+    const hi = maxPrice + pad;
+    const pos = (v) => ((v - lo) / (hi - lo)) * 100;
+    const ref = preds.find((p) => p.is_best);
+
+    const scale = `
+      <div class="compare-scale">
+        <span></span>
+        <div><span>${fmt(Math.round(lo / 100) * 100)} PLN</span><span>${fmt(Math.round(hi / 100) * 100)} PLN</span></div>
+        <span></span><span></span><span></span>
+      </div>`;
+
+    document.getElementById("compare-rows").innerHTML = scale + preds
+      .map((p) => {
+        const diff = p.is_best ? "finalny" : `${p.diff_pct > 0 ? "+" : ""}${p.diff_pct}%`;
+        const mae = p.test_mae != null ? `MAE test: ${fmt(p.test_mae)} zł` : "";
+        return `
+        <div class="compare-row${p.is_best ? " best" : ""}">
+          <span>${p.is_best ? `<strong>${p.model}</strong>` : p.model}</span>
+          <div class="compare-bar-track">
+            ${ref ? `<div class="compare-ref" style="left:${pos(ref.price)}%"></div>` : ""}
+            <div class="compare-dot" style="left:${pos(p.price)}%" title="${fmt(p.price)} PLN"></div>
+          </div>
+          <span class="compare-price${p.is_best ? " green" : ""}">${fmt(p.price)} PLN</span>
+          <span class="compare-diff">${diff}</span>
+          <span class="compare-mae">${mae}</span>
+        </div>`;
+      })
+      .join("");
+  }
+
+  async function loadSample() {
+    const mark = document.getElementById("filter-mark").value;
+    const fuel = document.getElementById("filter-fuel").value;
+    const qs = new URLSearchParams({ mark, fuel });
+    const res = await fetch(`/api/sample?${qs.toString()}`);
+    const data = await res.json();
+
+    document.getElementById("sample-count").textContent = `Pasujących ogłoszeń: ${fmt(
+      data.total
+    )}`;
+    const tbody = document.getElementById("sample-tbody");
+    tbody.innerHTML = data.rows
+      .map(
+        (r) => `
+        <tr>
+          <td>${r.mark.toUpperCase()}</td>
+          <td>${r.model.toUpperCase()}${r.generation_name !== "brak" ? `<br><small>${r.generation_name}</small>` : ""}</td>
+          <td>${r.year}</td>
+          <td>${fmt(r.mileage)} km</td>
+          <td>${r.vol_engine} cm³</td>
+          <td>${r.fuel}</td>
+          <td>${r.province}</td>
+          <td><strong>${fmt(r.price)} zł</strong></td>
+          <td>
+            <button class="btn" onclick="applyPreset('${r.mark}','${r.model}',${r.year},${r.mileage},${r.vol_engine},'${r.fuel}','${r.province}','${r.generation_name !== "brak" ? r.generation_name : ""}')">
+              Sprawdź model
+            </button>
+          </td>
+        </tr>`
+      )
+      .join("");
+  }
+
+  function openLightbox(src) {
+    document.getElementById("lightbox-img").src = src;
+    document.getElementById("lightbox").classList.add("open");
+  }
+  function closeLightbox() {
+    document.getElementById("lightbox").classList.remove("open");
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeLightbox();
+  });
+
+  initBrands();
+  document.getElementById("fuel").value = "Diesel";
+  runPredict();
+  loadSample();
+</script>
+</body>
+</html>

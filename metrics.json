@@ -1,0 +1,105 @@
+{
+  "models": [
+    {
+      "Model": "K-Nearest Neighbors (K=7)",
+      "R2 Score": 0.9009,
+      "MAE [PLN]": 9248.0,
+      "MAPE [%]": 19.3,
+      "RMSE [PLN]": 18682.0,
+      "Czas treningu [s]": 0.42
+    },
+    {
+      "Model": "Drzewo decyzyjne",
+      "R2 Score": 0.9255,
+      "MAE [PLN]": 8142.0,
+      "MAPE [%]": 16.7,
+      "RMSE [PLN]": 16338.0,
+      "Czas treningu [s]": 0.78
+    },
+    {
+      "Model": "Random Forest",
+      "R2 Score": 0.9396,
+      "MAE [PLN]": 7387.0,
+      "MAPE [%]": 15.5,
+      "RMSE [PLN]": 14710.0,
+      "Czas treningu [s]": 2.12
+    },
+    {
+      "Model": "Sieć neuronowa (MLP)",
+      "R2 Score": 0.9219,
+      "MAE [PLN]": 8349.0,
+      "MAPE [%]": 15.8,
+      "RMSE [PLN]": 16730.0,
+      "Czas treningu [s]": 57.18
+    },
+    {
+      "Model": "XGBoost (cena w zł)",
+      "R2 Score": 0.9444,
+      "MAE [PLN]": 7008.0,
+      "MAPE [%]": 14.5,
+      "RMSE [PLN]": 14117.0,
+      "Czas treningu [s]": 3.69
+    },
+    {
+      "Model": "XGBoost (log ceny)",
+      "R2 Score": 0.9428,
+      "MAE [PLN]": 6972.0,
+      "MAPE [%]": 13.8,
+      "RMSE [PLN]": 14317.0,
+      "Czas treningu [s]": 3.76
+    }
+  ],
+  "best_model": "XGBoost (log ceny)",
+  "xgb_r2_train": 0.9624,
+  "xgb_ape_median": 9.7,
+  "xgb_ape_p75": 17.7,
+  "price_intervals": [
+    {
+      "label": "< 20 tys. zł",
+      "upper": 20000,
+      "n": 5133,
+      "q10": 0.758,
+      "q25": 0.882,
+      "q75": 1.129,
+      "q90": 1.273
+    },
+    {
+      "label": "20–50 tys. zł",
+      "upper": 50000,
+      "n": 7651,
+      "q10": 0.831,
+      "q25": 0.915,
+      "q75": 1.092,
+      "q90": 1.192
+    },
+    {
+      "label": "50–100 tys. zł",
+      "upper": 100000,
+      "n": 4920,
+      "q10": 0.84,
+      "q25": 0.916,
+      "q75": 1.085,
+      "q90": 1.193
+    },
+    {
+      "label": "100–200 tys. zł",
+      "upper": 200000,
+      "n": 1921,
+      "q10": 0.793,
+      "q25": 0.894,
+      "q75": 1.122,
+      "q90": 1.246
+    },
+    {
+      "label": "> 200 tys. zł",
+      "upper": null,
+      "n": 638,
+      "q10": 0.799,
+      "q25": 0.902,
+      "q75": 1.115,
+      "q90": 1.227
+    }
+  ],
+  "n_train": 81052,
+  "n_test": 20263
+}
